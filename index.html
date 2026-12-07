@@ -56,6 +56,19 @@
     .card-alerta.bloqueado-tempo {
       border-left: 5px solid #ffc107;
     }
+    .card-alerta.modo-crise {
+      border-left: 5px solid #dc3545;
+      background: linear-gradient(90deg, #fff5f5 0%, #ffffff 35%);
+    }
+    .badge-crise {
+      background-color: #dc3545;
+      color: #ffffff;
+      animation: pulso-crise 1.8s infinite;
+    }
+    @keyframes pulso-crise {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.72; }
+    }
     .card-alerta.inativo {
       border-left: 5px solid #6c757d;
       opacity: 0.8;
@@ -69,7 +82,7 @@
   <header class="top-header d-flex justify-content-between align-items-center">
     <div class="d-flex align-items-center gap-3">
       <h4 class="mb-0 fw-bold"><i class="fa-solid fa-tower-broadcast me-2"></i>PORTAL COP REDE</h4>
-      <span class="badge-sub d-none d-md-inline">CENTRAL DE REPORTES (REGRA ESTRITA 3H)</span>
+      <span class="badge-sub d-none d-md-inline">CENTRAL DE REPORTES (3H NORMAL / 2H CRISE)</span>
     </div>
     <div>
       <span id="badgeConexao" class="badge bg-secondary py-2 px-3">Conectando Supabase...</span>
@@ -86,7 +99,7 @@
             <i class="fa-solid fa-plus-circle text-danger me-2"></i>Ativar Novo Alerta
           </h5>
           <p class="text-muted small">
-            Selecione o grupo e filtros. <strong>Regra:</strong> o alerta faz o 1º disparo e depois <strong>apenas de 3 em 3 horas exatas</strong>.
+            Selecione o grupo e filtros. <strong>Regra:</strong> o alerta faz o 1º disparo e depois segue de <strong>3 em 3 horas</strong> (ou <strong>2 em 2 horas</strong> se o <strong>Modo Crise</strong> for acionado para o alerta).
           </p>
 
           <form id="formNovoAlerta">
@@ -156,6 +169,17 @@
               </div>
             </div>
 
+            <!-- Modo Crise (Opcional na criação) -->
+            <div class="form-check form-switch mb-4 p-3 rounded-3 border bg-light d-flex align-items-center justify-content-between">
+              <div>
+                <label class="form-check-label fw-semibold text-danger mb-0" for="modo_crise_novo" style="cursor: pointer;">
+                  <i class="fa-solid fa-triangle-exclamation me-1"></i>Modo Crise (Ciclo 2h)
+                </label>
+                <div class="small text-muted">Acelera envios para 2 em 2 horas apenas neste alerta</div>
+              </div>
+              <input class="form-check-input ms-3" type="checkbox" role="switch" id="modo_crise_novo" style="width: 2.6em; height: 1.3em; cursor: pointer;">
+            </div>
+
             <button type="submit" class="btn btn-claro w-100 shadow-sm" id="btnCriarAlerta">
               <i class="fa-solid fa-paper-plane me-2"></i>Criar e Ativar Alerta (Ciclo 3h)
             </button>
@@ -172,7 +196,7 @@
               <h5 class="fw-bold text-dark mb-0">
                 <i class="fa-solid fa-list-check text-danger me-2"></i>Alertas Ativos & Desligamento
               </h5>
-              <small class="text-muted">Controle individual de cada grupo com trava estrita de 3 horas.</small>
+              <small class="text-muted">Controle individual de cada grupo (3h padrão ou 2h em Modo Crise).</small>
             </div>
             <button class="btn btn-outline-secondary btn-sm" onclick="carregarAlertas()">
               <i class="fa-solid fa-rotate me-1"></i>Atualizar
@@ -264,8 +288,9 @@
         const isAtivo = item.ativo;
         const card = document.createElement('div');
         
-        // Cálculo da regra de 3 horas (180 minutos)
+        // Cálculo da regra operacional (3h normal / 2h Modo Crise)
         const intervaloHoras = item.intervalo_horas || 3;
+        const emCrise = intervaloHoras <= 2;
         const intervaloMin = intervaloHoras * 60;
         let minutosRestantes = 0;
         let proximoEnvioStr = '--:--';
@@ -283,6 +308,7 @@
         const bloqueadoPorTempo = minutosRestantes > 0;
         let cardClass = 'card card-custom card-alerta p-3';
         if (!isAtivo) cardClass += ' inativo';
+        else if (emCrise) cardClass += ' modo-crise';
         else if (bloqueadoPorTempo) cardClass += ' bloqueado-tempo';
 
         card.className = cardClass;
@@ -296,12 +322,28 @@
           statusBadge = `<span class="badge bg-success"><i class="fa-solid fa-circle-check me-1"></i>ATIVO (Pronto para envio)</span>`;
         }
 
+        const badgeCiclo = emCrise
+          ? `<span class="badge badge-crise ms-2"><i class="fa-solid fa-triangle-exclamation me-1"></i>MODO CRISE (2h)</span>`
+          : `<span class="badge bg-light text-secondary border ms-2">Ciclo 3h</span>`;
+
+        const grupoSafe = String(item.grupo || '').replace(/'/g, "\\'");
+        const horaSafe = String(item.hora_report || '').replace(/'/g, "\\'");
+        const jaDisparou = item.ultimo_disparo ? 'true' : 'false';
+
         let botaoToggle = isAtivo
-          ? `<button class="btn btn-outline-danger btn-sm" onclick="alternarStatusAlerta('${item.id}', false)">
+          ? `<button class="btn btn-outline-secondary btn-sm" onclick="alternarStatusAlerta('${item.id}', false, ${intervaloHoras})">
                <i class="fa-solid fa-power-off me-1"></i>Desligar
              </button>`
-          : `<button class="btn btn-outline-success btn-sm" onclick="alternarStatusAlerta('${item.id}', true)">
+          : `<button class="btn btn-outline-success btn-sm" onclick="alternarStatusAlerta('${item.id}', true, ${intervaloHoras})">
                <i class="fa-solid fa-play me-1"></i>Reativar
+             </button>`;
+
+        let botaoCrise = emCrise
+          ? `<button class="btn btn-danger btn-sm" onclick="alternarModoCrise('${item.id}', false, '${grupoSafe}', '${horaSafe}', ${jaDisparou})" ${!isAtivo ? 'disabled' : ''} title="Desativar Modo Crise e voltar este alerta para 3h">
+               <i class="fa-solid fa-triangle-exclamation me-1"></i>Crise Ativa (2h)
+             </button>`
+          : `<button class="btn btn-outline-danger btn-sm" onclick="alternarModoCrise('${item.id}', true, '${grupoSafe}', '${horaSafe}', ${jaDisparou})" ${!isAtivo ? 'disabled' : ''} title="Ativar Modo Crise (envios a cada 2h apenas neste alerta)">
+               <i class="fa-solid fa-triangle-exclamation me-1"></i>Crise (2h)
              </button>`;
 
         const mapaDestinos = {
@@ -335,7 +377,7 @@
         card.innerHTML = `
           <div class="d-flex justify-content-between align-items-start mb-2">
             <div>
-              <h6 class="fw-bold text-dark mb-0">${item.grupo}</h6>
+              <h6 class="fw-bold text-dark mb-0 d-flex align-items-center flex-wrap">${item.grupo}${badgeCiclo}</h6>
               <span class="small text-muted">Cidade: ${item.cidade || '(TODAS)'} | Hora: ${item.hora_report || '09h'}</span>
               <div class="mt-1 d-flex flex-wrap gap-1">
                 <span class="badge bg-light text-secondary border small" style="font-size: 0.72rem;"><i class="fa-brands fa-whatsapp text-success me-1"></i>Destino: ${destinoWpp}</span>
@@ -347,12 +389,13 @@
           <div class="small text-muted mb-3">
             <div><strong>Status:</strong> ${item.status_execucao || 'Aguardando'}</div>
             <div><strong>Último envio:</strong> ${ultimoStr}</div>
-            <div><strong>Próximo envio permitido:</strong> <span class="fw-semibold text-dark">${proximoEnvioStr}</span></div>
+            <div><strong>Próximo envio permitido (${intervaloHoras}h):</strong> <span class="fw-semibold text-dark">${proximoEnvioStr}</span></div>
           </div>
-          <div class="d-flex justify-content-between align-items-center">
-            <div class="d-flex gap-2">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex flex-wrap gap-2">
               ${botaoToggle}
-              <button class="btn btn-outline-primary btn-sm" onclick="tentarDispararAlerta('${item.id}', ${minutosRestantes}, '${ultimoStr}')" ${!isAtivo ? 'disabled' : ''}>
+              ${botaoCrise}
+              <button class="btn btn-outline-primary btn-sm" onclick="tentarDispararAlerta('${item.id}', ${minutosRestantes}, '${ultimoStr}', ${intervaloHoras})" ${!isAtivo ? 'disabled' : ''}>
                 <i class="fa-solid fa-bolt me-1"></i>Disparar Já
               </button>
             </div>
@@ -400,12 +443,25 @@
         .subscribe();
     }
 
+    // Atualiza texto do botão de criação conforme o switch de Modo Crise
+    document.getElementById('modo_crise_novo').addEventListener('change', (e) => {
+      const btn = document.getElementById('btnCriarAlerta');
+      if (e.target.checked) {
+        btn.innerHTML = '<i class="fa-solid fa-triangle-exclamation me-2"></i>Criar e Ativar em Modo Crise (Ciclo 2h)';
+      } else {
+        btn.innerHTML = '<i class="fa-solid fa-paper-plane me-2"></i>Criar e Ativar Alerta (Ciclo 3h)';
+      }
+    });
+
     // Criar Novo Alerta
     document.getElementById('formNovoAlerta').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!supabaseClient) return;
 
       const btn = document.getElementById('btnCriarAlerta');
+      const emCriseNovo = document.getElementById('modo_crise_novo').checked;
+      const intervaloNovo = emCriseNovo ? 2 : 3;
+
       btn.disabled = true;
       btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Registrando no banco...';
 
@@ -419,31 +475,78 @@
           grupo: grupo,
           cidade: cidade,
           hora_report: hora_report,
-          intervalo_horas: 3,
+          intervalo_horas: intervaloNovo,
           ativo: true,
           solicitar_disparo_imediato: true,
-          status_execucao: 'Novo alerta criado (primeiro envio iniciando)'
+          status_execucao: emCriseNovo
+            ? '🚨 Novo alerta criado em MODO CRISE (primeiro envio iniciando - Ciclo 2h)'
+            : 'Novo alerta criado (primeiro envio iniciando)'
         }]);
 
       btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-paper-plane me-2"></i>Criar e Ativar Alerta (Ciclo 3h)';
+      btn.innerHTML = emCriseNovo
+        ? '<i class="fa-solid fa-triangle-exclamation me-2"></i>Criar e Ativar em Modo Crise (Ciclo 2h)'
+        : '<i class="fa-solid fa-paper-plane me-2"></i>Criar e Ativar Alerta (Ciclo 3h)';
 
       if (!error) {
-        alert(`Alerta '${grupo}' criado!\nO primeiro envio ocorrerá agora e os próximos seguirão estritamente a cada 3 horas.`);
+        alert(`Alerta '${grupo}' criado${emCriseNovo ? ' em MODO CRISE' : ''}!\nO primeiro envio ocorrerá agora e os próximos seguirão estritamente a cada ${intervaloNovo} horas.`);
         carregarAlertas();
       } else {
         alert('Erro ao criar alerta: ' + error.message);
       }
     });
 
+    // Ativar ou Desativar Modo Crise (2h) apenas para o alerta selecionado
+    async function alternarModoCrise(id, ativarCrise, grupo, horaReportAtual, jaDisparou) {
+      if (!supabaseClient) return;
+
+      const msgConfirm = ativarCrise
+        ? `🚨 ATIVAR MODO CRISE para '${grupo}'?\n\nApenas este envio passará a disparar a cada 2 horas (os demais alertas continuam no ciclo normal de 3 horas).`
+        : `Desativar Modo Crise de '${grupo}' e retornar apenas este envio para o ciclo normal de 3 horas?`;
+
+      if (!confirm(msgConfirm)) return;
+
+      const novoIntervalo = ativarCrise ? 2 : 3;
+      const payload = {
+        intervalo_horas: novoIntervalo,
+        status_execucao: ativarCrise
+          ? '🚨 Modo Crise ativado (Ciclo 2h)'
+          : 'Modo Normal restaurado (Ciclo 3h)'
+      };
+
+      // Se já houve disparo anterior, ajusta a próxima hora_report (-1h ao entrar em crise 3h->2h, +1h ao sair 2h->3h)
+      if (jaDisparou && horaReportAtual) {
+        const nums = String(horaReportAtual).replace(/[^0-9]/g, '');
+        if (nums !== '') {
+          const hAtual = parseInt(nums, 10);
+          if (!isNaN(hAtual)) {
+            const delta = ativarCrise ? -1 : 1;
+            const novaH = (hAtual + delta + 24) % 24;
+            payload.hora_report = String(novaH).padStart(2, '0') + 'h';
+          }
+        }
+      }
+
+      const { error } = await supabaseClient
+        .from('alertas_agendados')
+        .update(payload)
+        .eq('id', id);
+
+      if (!error) {
+        carregarAlertas();
+      } else {
+        alert('Erro ao alterar Modo Crise: ' + error.message);
+      }
+    }
+
     // Desligar ou Reativar Alerta
-    async function alternarStatusAlerta(id, novoStatus) {
+    async function alternarStatusAlerta(id, novoStatus, intervaloHoras = 3) {
       if (!supabaseClient) return;
       const { error } = await supabaseClient
         .from('alertas_agendados')
         .update({
           ativo: novoStatus,
-          status_execucao: novoStatus ? 'Reativado (aguardando janela de 3h)' : 'Desligado pelo usuário'
+          status_execucao: novoStatus ? `Reativado (aguardando janela de ${intervaloHoras}h)` : 'Desligado pelo usuário'
         })
         .eq('id', id);
 
@@ -454,22 +557,22 @@
       }
     }
 
-    // Tentar Disparar Alerta (COM TRAVA DE 3 HORAS)
-    async function tentarDispararAlerta(id, minutosRestantes, ultimoStr) {
+    // Tentar Disparar Alerta (COM TRAVA DE 3H NORMAL OU 2H CRISE)
+    async function tentarDispararAlerta(id, minutosRestantes, ultimoStr, intervaloHoras = 3) {
       if (minutosRestantes > 0) {
-        alert(`⛔ BLOQUEIO OPERACIONAL DE 3 HORAS:\n\nEste alerta já foi enviado (${ultimoStr}).\nConforme a regra operacional, ele só pode ser enviado novamente após 3 horas completas.\n\nTempo restante para o próximo disparo: ${minutosRestantes} minutos.`);
+        alert(`⛔ BLOQUEIO OPERACIONAL DE ${intervaloHoras} HORAS:\n\nEste alerta já foi enviado (${ultimoStr}).\nConforme a regra operacional${intervaloHoras <= 2 ? ' (Modo Crise)' : ''}, ele só pode ser enviado novamente após ${intervaloHoras} horas completas.\n\nTempo restante para o próximo disparo: ${minutosRestantes} minutos.`);
         return;
       }
 
       if (!supabaseClient) return;
-      if (!confirm('O intervalo de 3 horas já foi cumprido. Deseja realizar o envio agora?')) return;
+      if (!confirm(`O intervalo de ${intervaloHoras} horas já foi cumprido. Deseja realizar o envio agora?`)) return;
 
       const { error } = await supabaseClient
         .from('alertas_agendados')
         .update({
           ativo: true,
           solicitar_disparo_imediato: true,
-          status_execucao: 'Solicitado disparo pela janela de 3h...'
+          status_execucao: `Solicitado disparo pela janela de ${intervaloHoras}h...`
         })
         .eq('id', id);
 
