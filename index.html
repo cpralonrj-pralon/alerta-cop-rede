@@ -74,6 +74,66 @@
       opacity: 0.8;
       background: #f8f9fa;
     }
+    .nav-radares {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+      display: inline-flex;
+      gap: 6px;
+    }
+    .nav-radares .btn-aba {
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-weight: 700;
+      padding: 10px 20px;
+      border-radius: 9px;
+      transition: all 0.2s;
+    }
+    .nav-radares .btn-aba:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .nav-radares .btn-aba.ativa-cto {
+      background: var(--claro-red);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(218,41,28,0.28);
+    }
+    .nav-radares .btn-aba.ativa-rixre {
+      background: #1e3a8a;
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(30,58,138,0.28);
+    }
+    .btn-rixre {
+      background-color: #1e3a8a;
+      color: #ffffff;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 20px;
+      transition: all 0.3s;
+    }
+    .btn-rixre:hover {
+      background-color: #172554;
+      color: #ffffff;
+    }
+    .card-rixre {
+      border-left: 5px solid #1e3a8a;
+      transition: all 0.2s;
+    }
+    .card-rixre.bloqueado-tempo {
+      border-left: 5px solid #ffc107;
+    }
+    .card-rixre.modo-crise {
+      border-left: 5px solid #dc3545;
+      background: linear-gradient(90deg, #fff5f5 0%, #ffffff 35%);
+    }
+    .card-rixre.inativo {
+      border-left: 5px solid #6c757d;
+      opacity: 0.8;
+      background: #f8f9fa;
+    }
   </style>
 </head>
 <body>
@@ -89,7 +149,25 @@
     </div>
   </header>
 
-  <div class="container my-5">
+  <div class="container my-4">
+    <!-- Navegação isolada entre Radar CTO (Crise) e Radar RIxRE -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+      <div class="nav-radares" role="tablist">
+        <button type="button" class="btn-aba ativa-cto" id="btnAbaCto" onclick="selecionarAbaPrincipal('cto')">
+          <i class="fa-solid fa-tower-broadcast me-2"></i>Alerta de Crise (CTO Report)
+        </button>
+        <button type="button" class="btn-aba" id="btnAbaRixre" onclick="selecionarAbaPrincipal('rixre')">
+          <i class="fa-solid fa-screwdriver-wrench me-2"></i>Acompanhamento RIxRE
+          <span class="badge bg-primary ms-1" id="badgeQtdRixre" style="display:none;">0</span>
+        </button>
+      </div>
+      <small class="text-muted">
+        <i class="fa-solid fa-shield-halved me-1"></i>Módulos 100% independentes (bancos e rotinas isoladas)
+      </small>
+    </div>
+
+    <!-- ==================== ABA 1: ALERTA DE CRISE (CTO REPORT) ==================== -->
+    <div id="abaCto">
     <div class="row g-4">
       
       <!-- Coluna Esquerda: Cadastrar Novo Alerta -->
@@ -235,6 +313,124 @@
       </div>
 
     </div>
+    </div><!-- Fim ABA 1: CTO Report -->
+
+    <!-- ==================== ABA 2: ACOMPANHAMENTO RIxRE (ISOLADO) ==================== -->
+    <div id="abaRixre" style="display:none;">
+      <div class="row g-4">
+
+        <!-- Coluna Esquerda: Cadastrar Novo Acompanhamento RIxRE -->
+        <div class="col-lg-5">
+          <div class="card card-custom p-4">
+            <h5 class="fw-bold text-dark mb-3">
+              <i class="fa-solid fa-screwdriver-wrench text-primary me-2"></i>Ativar Acompanhamento RIxRE
+            </h5>
+            <p class="text-muted small">
+              Gera o relatório executivo a partir de <code>rixre_detalhes.json</code> no mesmo layout do CTO Report.
+              <strong>100% isolado</strong> dos alertas de crise acima.
+            </p>
+
+            <form id="formNovoRixre">
+              <!-- Grupo / Escopo -->
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Grupo / Escopo RIxRE</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="fa-solid fa-earth-americas"></i></span>
+                  <select class="form-select" id="rixre_grupo" required>
+                    <option value="(TODOS)" selected>(TODOS) — Visão Brasil</option>
+                    <option value="GRUPO RIO E ES">GRUPO RIO E ES</option>
+                    <option value="GRUPO SP CAPITAL">GRUPO SP CAPITAL (+ Metropolitano)</option>
+                    <option value="GRUPO SP INTERIOR">GRUPO SP INTERIOR</option>
+                    <option value="GRUPO MINAS GERAIS">GRUPO MINAS GERAIS</option>
+                    <option value="GRUPO BAHIA/SERGIPE">GRUPO BAHIA/SERGIPE</option>
+                    <option value="GRUPO CENTRO-OESTE">GRUPO CENTRO-OESTE</option>
+                    <option value="GRUPO NORDESTE">GRUPO NORDESTE</option>
+                    <option value="GRUPO NORTE">GRUPO NORTE</option>
+                    <option value="GRUPO PR">GRUPO PR</option>
+                    <option value="GRUPO SANTA CATARINA">GRUPO SANTA CATARINA</option>
+                    <option value="GRUPO SUL">GRUPO SUL</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Intervalo de envio -->
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Intervalo de Envio</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="fa-regular fa-clock"></i></span>
+                  <select class="form-select" id="rixre_intervalo">
+                    <option value="1">A cada 1 hora</option>
+                    <option value="2">A cada 2 horas (Crise)</option>
+                    <option value="3" selected>A cada 3 horas (Padrão)</option>
+                    <option value="4">A cada 4 horas</option>
+                    <option value="6">A cada 6 horas</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Destino WhatsApp opcional -->
+              <div class="mb-4">
+                <label class="form-label fw-semibold">Destino WhatsApp <span class="text-muted fw-normal">(opcional)</span></label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="fa-brands fa-whatsapp text-success"></i></span>
+                  <input type="text" class="form-control" id="rixre_destino" placeholder="Deixe vazio para usar o grupo padrão da regional">
+                </div>
+                <div class="form-text">Ex.: <code>5521993571609-1390687807@g.us</code> ou número com DDI+DDD.</div>
+              </div>
+
+              <button type="submit" class="btn btn-rixre w-100 shadow-sm" id="btnCriarRixre">
+                <i class="fa-solid fa-paper-plane me-2"></i>Criar e Ativar Acompanhamento RIxRE
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Alertas RIxRE Ativos & Histórico -->
+        <div class="col-lg-7">
+          <div class="card card-custom p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <div>
+                <h5 class="fw-bold text-dark mb-0">
+                  <i class="fa-solid fa-list-check text-primary me-2"></i>Acompanhamentos RIxRE Ativos
+                </h5>
+                <small class="text-muted">Fila independente (<code>alertas_rixre</code>) controlada por <code>iniciar_monitor_rixre.bat</code>.</small>
+              </div>
+              <button class="btn btn-outline-secondary btn-sm" onclick="carregarAlertasRixre()">
+                <i class="fa-solid fa-rotate me-1"></i>Atualizar
+              </button>
+            </div>
+
+            <div id="listaAlertasRixre" class="d-flex flex-column gap-3 mb-4">
+              <div class="text-center py-4 text-muted">
+                <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                Carregando acompanhamentos RIxRE...
+              </div>
+            </div>
+
+            <hr>
+            <h6 class="fw-bold text-dark mb-2">
+              <i class="fa-solid fa-clock-rotate-left text-primary me-2"></i>Histórico dos Últimos Disparos RIxRE
+            </h6>
+            <div class="table-responsive">
+              <table class="table table-sm table-hover small">
+                <thead>
+                  <tr class="table-light">
+                    <th>Horário</th>
+                    <th>Grupo / Escopo</th>
+                    <th>Total / &gt;48h</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="corpoHistoricoRixre">
+                  <tr><td colspan="4" class="text-center text-muted">Aguardando registros RIxRE...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div><!-- Fim ABA 2: RIxRE -->
   </div>
 
   <script>
@@ -250,6 +446,10 @@
         carregarAlertas();
         carregarHistorico();
         escutarMudancas();
+        // Carrega módulo RIxRE de forma isolada (sem impactar o CTO Report em caso de tabela ainda pendente)
+        carregarAlertasRixre();
+        carregarHistoricoRixre();
+        escutarMudancasRixre();
       } catch (e) {
         document.getElementById('badgeConexao').className = 'badge bg-danger py-2 px-3';
         document.getElementById('badgeConexao').innerText = 'Erro ao conectar';
@@ -614,6 +814,306 @@
         }
       }
     }
+
+    // ==================== MÓDULO ISOLADO: ACOMPANHAMENTO RIxRE ====================
+    function selecionarAbaPrincipal(aba) {
+      const ehRixre = aba === 'rixre';
+      document.getElementById('abaCto').style.display = ehRixre ? 'none' : 'block';
+      document.getElementById('abaRixre').style.display = ehRixre ? 'block' : 'none';
+
+      const btnCto = document.getElementById('btnAbaCto');
+      const btnRixre = document.getElementById('btnAbaRixre');
+      btnCto.classList.toggle('ativa-cto', !ehRixre);
+      btnRixre.classList.toggle('ativa-rixre', ehRixre);
+
+      if (ehRixre) {
+        carregarAlertasRixre();
+        carregarHistoricoRixre();
+      }
+    }
+
+    async function carregarAlertasRixre() {
+      if (!supabaseClient) return;
+      const container = document.getElementById('listaAlertasRixre');
+      const badgeQtd = document.getElementById('badgeQtdRixre');
+
+      const { data, error } = await supabaseClient
+        .from('alertas_rixre')
+        .select('*')
+        .order('criado_em', { ascending: false });
+
+      if (error) {
+        container.innerHTML = `
+          <div class="alert alert-info small mb-0">
+            <strong><i class="fa-solid fa-database me-1"></i>Tabela <code>alertas_rixre</code> pendente no Supabase:</strong><br>
+            Execute o arquivo <code>supabase_schema_rixre.sql</code> no SQL Editor do Supabase para ativar o acompanhamento RIxRE isolado.<br>
+            <span class="text-muted">Detalhe: ${error.message}</span>
+          </div>
+        `;
+        return;
+      }
+
+      const ativosCount = (data || []).filter(i => i.ativo).length;
+      if (badgeQtd) {
+        badgeQtd.textContent = ativosCount;
+        badgeQtd.style.display = ativosCount > 0 ? 'inline-block' : 'none';
+      }
+
+      if (!data || data.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-4 text-muted bg-light rounded-3">
+            <i class="fa-solid fa-screwdriver-wrench fa-2x mb-2 opacity-50"></i>
+            <p class="mb-0">Nenhum acompanhamento RIxRE cadastrado.</p>
+            <small>Crie um alerta RIxRE no formulário ao lado (não afeta o CTO Report).</small>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = '';
+      const agora = new Date();
+      const mapaDestinosRixre = {
+        "GRUPO RIO E ES": "5521994003069-1485427833@g.us",
+        "GRUPO MINAS GERAIS": "120363353923537257@g.us",
+        "GRUPO BAHIA/SERGIPE": "557181661088-1608031441@g.us",
+        "GRUPO CENTRO-OESTE": "120363421483823721@g.us",
+        "GRUPO NORDESTE": "557182173522-1452687150@g.us",
+        "GRUPO NORTE": "5521993571609-1617804100@g.us",
+        "GRUPO SANTA CATARINA": "5521993571609-1390687807@g.us"
+      };
+
+      data.forEach(item => {
+        const isAtivo = item.ativo;
+        const intervaloHoras = item.intervalo_horas || 3;
+        const emCrise = intervaloHoras <= 2;
+        const intervaloMin = intervaloHoras * 60;
+        let minutosRestantes = 0;
+        let proximoEnvioStr = '--:--';
+
+        if (item.ultimo_disparo) {
+          const ultimoDt = new Date(item.ultimo_disparo);
+          const diffMin = Math.floor((agora - ultimoDt) / 60000);
+          minutosRestantes = Math.max(0, intervaloMin - diffMin);
+          const proxDt = new Date(ultimoDt.getTime() + intervaloMin * 60000);
+          proximoEnvioStr = proxDt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        const bloqueadoPorTempo = minutosRestantes > 0;
+        let cardClass = 'card card-custom card-rixre p-3';
+        if (!isAtivo) cardClass += ' inativo';
+        else if (emCrise) cardClass += ' modo-crise';
+        else if (bloqueadoPorTempo) cardClass += ' bloqueado-tempo';
+
+        const card = document.createElement('div');
+        card.className = cardClass;
+
+        let statusBadge = '';
+        if (!isAtivo) {
+          statusBadge = `<span class="badge bg-secondary"><i class="fa-solid fa-circle-stop me-1"></i>DESLIGADO</span>`;
+        } else if (bloqueadoPorTempo) {
+          statusBadge = `<span class="badge bg-warning text-dark"><i class="fa-solid fa-hourglass-half me-1"></i>Aguardando ${intervaloHoras}h (${minutosRestantes} min)</span>`;
+        } else {
+          statusBadge = `<span class="badge bg-success"><i class="fa-solid fa-circle-check me-1"></i>ATIVO (Pronto para envio)</span>`;
+        }
+
+        const badgeCiclo = emCrise
+          ? `<span class="badge badge-crise ms-2"><i class="fa-solid fa-triangle-exclamation me-1"></i>CRISE (${intervaloHoras}h)</span>`
+          : `<span class="badge bg-light text-primary border ms-2">Ciclo ${intervaloHoras}h</span>`;
+
+        const destinoExib = (item.destino_whatsapp || '').trim() || mapaDestinosRixre[item.grupo] || "5521993571609-1390687807@g.us";
+        const ultimoStr = item.ultimo_disparo ? new Date(item.ultimo_disparo).toLocaleString('pt-BR') : 'Ainda não disparou';
+        const grupoSafe = String(item.grupo || '').replace(/'/g, "\\'");
+        const tituloEscopo = item.grupo === '(TODOS)' ? 'BRASIL (TODOS OS GRUPOS)' : item.grupo;
+
+        const btnToggle = isAtivo
+          ? `<button class="btn btn-outline-secondary btn-sm" onclick="alternarStatusRixre('${item.id}', false, ${intervaloHoras})"><i class="fa-solid fa-power-off me-1"></i>Desligar</button>`
+          : `<button class="btn btn-outline-success btn-sm" onclick="alternarStatusRixre('${item.id}', true, ${intervaloHoras})"><i class="fa-solid fa-play me-1"></i>Reativar</button>`;
+
+        const btnCrise = emCrise
+          ? `<button class="btn btn-danger btn-sm" onclick="alternarModoCriseRixre('${item.id}', false, '${grupoSafe}')" ${!isAtivo ? 'disabled' : ''}><i class="fa-solid fa-triangle-exclamation me-1"></i>Crise Ativa (${intervaloHoras}h)</button>`
+          : `<button class="btn btn-outline-danger btn-sm" onclick="alternarModoCriseRixre('${item.id}', true, '${grupoSafe}')" ${!isAtivo ? 'disabled' : ''}><i class="fa-solid fa-triangle-exclamation me-1"></i>Crise (2h)</button>`;
+
+        card.innerHTML = `
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <h6 class="fw-bold text-dark mb-0 d-flex align-items-center flex-wrap">
+                <span class="badge bg-primary me-2">RIxRE</span>${tituloEscopo}${badgeCiclo}
+              </h6>
+              <div class="mt-1 d-flex flex-wrap gap-1">
+                <span class="badge bg-light text-secondary border small" style="font-size: 0.72rem;"><i class="fa-brands fa-whatsapp text-success me-1"></i>Destino: ${destinoExib}</span>
+                <span class="badge bg-light text-dark border small" style="font-size: 0.72rem;"><i class="fa-solid fa-code me-1"></i>Fonte: rixre_detalhes.json</span>
+              </div>
+            </div>
+            ${statusBadge}
+          </div>
+          <div class="small text-muted mb-3">
+            <div><strong>Status:</strong> ${item.status_execucao || 'Aguardando'}</div>
+            <div><strong>Último envio:</strong> ${ultimoStr}</div>
+            <div><strong>Próximo envio (${intervaloHoras}h):</strong> <span class="fw-semibold text-dark">${proximoEnvioStr}</span></div>
+          </div>
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex flex-wrap gap-2">
+              ${btnToggle}
+              ${btnCrise}
+              <button class="btn btn-outline-primary btn-sm" onclick="tentarDispararRixre('${item.id}', ${minutosRestantes}, '${ultimoStr}', ${intervaloHoras})" ${!isAtivo ? 'disabled' : ''}>
+                <i class="fa-solid fa-bolt me-1"></i>Disparar Já
+              </button>
+            </div>
+            <button class="btn btn-link text-danger btn-sm p-0 text-decoration-none" onclick="excluirRixre('${item.id}')" title="Excluir Acompanhamento RIxRE">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    async function carregarHistoricoRixre() {
+      if (!supabaseClient) return;
+      const { data, error } = await supabaseClient
+        .from('historico_rixre')
+        .select('*')
+        .order('data_disparo', { ascending: false })
+        .limit(8);
+
+      const tbody = document.getElementById('corpoHistoricoRixre');
+      if (error) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">Aguardando criação da tabela <code>historico_rixre</code>...</td></tr>';
+        return;
+      }
+      if (data && data.length > 0) {
+        tbody.innerHTML = '';
+        data.forEach(h => {
+          const dt = new Date(h.data_disparo).toLocaleTimeString('pt-BR');
+          const resumo = h.total_ocorrencias != null ? `${h.total_ocorrencias} / ${h.acima_48h ?? 0}` : '-';
+          tbody.innerHTML += `
+            <tr>
+              <td>${dt}</td>
+              <td><strong>${h.grupo}</strong></td>
+              <td>${resumo}</td>
+              <td><span class="badge ${h.status === 'Sucesso' ? 'bg-success' : 'bg-danger'}">${h.status}</span></td>
+            </tr>
+          `;
+        });
+      }
+    }
+
+    function escutarMudancasRixre() {
+      if (!supabaseClient) return;
+      supabaseClient
+        .channel('public:alertas_rixre')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'alertas_rixre' }, () => {
+          carregarAlertasRixre();
+          carregarHistoricoRixre();
+        })
+        .subscribe();
+    }
+
+    document.getElementById('formNovoRixre').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!supabaseClient) return;
+
+      const btn = document.getElementById('btnCriarRixre');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Registrando RIxRE...';
+
+      const grupo = document.getElementById('rixre_grupo').value;
+      const intervalo = parseInt(document.getElementById('rixre_intervalo').value, 10) || 3;
+      const destino = document.getElementById('rixre_destino').value.trim() || null;
+
+      const { error } = await supabaseClient
+        .from('alertas_rixre')
+        .insert([{
+          grupo: grupo,
+          destino_whatsapp: destino,
+          intervalo_horas: intervalo,
+          ativo: true,
+          solicitar_disparo_imediato: true,
+          status_execucao: `Novo acompanhamento RIxRE criado (Ciclo ${intervalo}h)`
+        }]);
+
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-paper-plane me-2"></i>Criar e Ativar Acompanhamento RIxRE';
+
+      if (!error) {
+        alert(`Acompanhamento RIxRE '${grupo}' criado!\nO primeiro envio ocorrerá pelo monitor RIxRE (iniciar_monitor_rixre.bat) a cada ${intervalo}h.`);
+        document.getElementById('rixre_destino').value = '';
+        carregarAlertasRixre();
+      } else {
+        alert('Erro ao criar acompanhamento RIxRE: ' + error.message);
+      }
+    });
+
+    async function alternarModoCriseRixre(id, ativarCrise, grupo) {
+      if (!supabaseClient) return;
+      const msg = ativarCrise
+        ? `🚨 Ativar Modo Crise (2h) apenas para o acompanhamento RIxRE '${grupo}'?`
+        : `Desativar Modo Crise de '${grupo}' e voltar este RIxRE para o ciclo de 3h?`;
+      if (!confirm(msg)) return;
+
+      const { error } = await supabaseClient
+        .from('alertas_rixre')
+        .update({
+          intervalo_horas: ativarCrise ? 2 : 3,
+          status_execucao: ativarCrise ? '🚨 Modo Crise RIxRE ativado (Ciclo 2h)' : 'Modo Normal RIxRE restaurado (Ciclo 3h)'
+        })
+        .eq('id', id);
+
+      if (!error) carregarAlertasRixre();
+      else alert('Erro: ' + error.message);
+    }
+
+    async function alternarStatusRixre(id, novoStatus, intervaloHoras = 3) {
+      if (!supabaseClient) return;
+      const { error } = await supabaseClient
+        .from('alertas_rixre')
+        .update({
+          ativo: novoStatus,
+          status_execucao: novoStatus ? `Reativado RIxRE (janela ${intervaloHoras}h)` : 'Desligado pelo usuário'
+        })
+        .eq('id', id);
+
+      if (!error) carregarAlertasRixre();
+      else alert('Erro: ' + error.message);
+    }
+
+    async function tentarDispararRixre(id, minutosRestantes, ultimoStr, intervaloHoras = 3) {
+      if (minutosRestantes > 0) {
+        alert(`⛔ BLOQUEIO DE ${intervaloHoras} HORAS (RIxRE):\n\nÚltimo envio em ${ultimoStr}.\nTempo restante: ${minutosRestantes} minutos.`);
+        return;
+      }
+      if (!supabaseClient) return;
+      if (!confirm(`Confirmar envio imediato do Radar RIxRE agora?`)) return;
+
+      const { error } = await supabaseClient
+        .from('alertas_rixre')
+        .update({
+          ativo: true,
+          solicitar_disparo_imediato: true,
+          status_execucao: 'Solicitado disparo imediato RIxRE...'
+        })
+        .eq('id', id);
+
+      if (!error) {
+        alert('Ordem de disparo RIxRE enviada!');
+        carregarAlertasRixre();
+      } else {
+        alert('Erro: ' + error.message);
+      }
+    }
+
+    async function excluirRixre(id) {
+      if (!confirm('Deseja realmente excluir este acompanhamento RIxRE?')) return;
+      if (!supabaseClient) return;
+      const { error } = await supabaseClient
+        .from('alertas_rixre')
+        .delete()
+        .eq('id', id);
+
+      if (!error) carregarAlertasRixre();
+      else alert('Erro ao excluir RIxRE: ' + error.message);
+    }
+    // ==============================================================================
 
     inicializarSupabase();
     sincronizarHoraAtualFormulario();
