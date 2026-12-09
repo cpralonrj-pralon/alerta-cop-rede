@@ -105,6 +105,11 @@
       color: #ffffff;
       box-shadow: 0 3px 10px rgba(30,58,138,0.28);
     }
+    .nav-radares .btn-aba.ativa-outage {
+      background: #0f766e;
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(15,118,110,0.28);
+    }
     .btn-rixre {
       background-color: #1e3a8a;
       color: #ffffff;
@@ -116,6 +121,19 @@
     }
     .btn-rixre:hover {
       background-color: #172554;
+      color: #ffffff;
+    }
+    .btn-outage {
+      background-color: #0f766e;
+      color: #ffffff;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 20px;
+      transition: all 0.3s;
+    }
+    .btn-outage:hover {
+      background-color: #115e59;
       color: #ffffff;
     }
     .card-rixre {
@@ -130,6 +148,22 @@
       background: linear-gradient(90deg, #fff5f5 0%, #ffffff 35%);
     }
     .card-rixre.inativo {
+      border-left: 5px solid #6c757d;
+      opacity: 0.8;
+      background: #f8f9fa;
+    }
+    .card-outage {
+      border-left: 5px solid #0f766e;
+      transition: all 0.2s;
+    }
+    .card-outage.bloqueado-tempo {
+      border-left: 5px solid #ffc107;
+    }
+    .card-outage.modo-crise {
+      border-left: 5px solid #dc3545;
+      background: linear-gradient(90deg, #fff5f5 0%, #ffffff 35%);
+    }
+    .card-outage.inativo {
       border-left: 5px solid #6c757d;
       opacity: 0.8;
       background: #f8f9fa;
@@ -150,15 +184,19 @@
   </header>
 
   <div class="container my-4">
-    <!-- Navegação isolada entre Radar CTO (Crise) e Radar RIxRE -->
+    <!-- Navegação isolada entre Radar CTO (Crise), Radar RIxRE e Volume de Outage -->
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-      <div class="nav-radares" role="tablist">
+      <div class="nav-radares flex-wrap" role="tablist">
         <button type="button" class="btn-aba ativa-cto" id="btnAbaCto" onclick="selecionarAbaPrincipal('cto')">
           <i class="fa-solid fa-tower-broadcast me-2"></i>Alerta de Crise (CTO Report)
         </button>
         <button type="button" class="btn-aba" id="btnAbaRixre" onclick="selecionarAbaPrincipal('rixre')">
           <i class="fa-solid fa-screwdriver-wrench me-2"></i>Acompanhamento RIxRE
           <span class="badge bg-primary ms-1" id="badgeQtdRixre" style="display:none;">0</span>
+        </button>
+        <button type="button" class="btn-aba" id="btnAbaOutage" onclick="selecionarAbaPrincipal('outage')">
+          <i class="fa-solid fa-chart-column me-2"></i>Volume de Outage
+          <span class="badge bg-success ms-1" id="badgeQtdOutage" style="display:none;">0</span>
         </button>
       </div>
       <small class="text-muted">
@@ -431,6 +469,139 @@
 
       </div>
     </div><!-- Fim ABA 2: RIxRE -->
+
+    <!-- ==================== ABA 3: VOLUME DE OUTAGE (ISOLADO) ==================== -->
+    <div id="abaOutage" style="display:none;">
+      <div class="row g-4">
+
+        <!-- Coluna Esquerda: Cadastrar Novo Acompanhamento de Volume de Outage -->
+        <div class="col-lg-5">
+          <div class="card card-custom p-4">
+            <h5 class="fw-bold text-dark mb-3">
+              <i class="fa-solid fa-chart-column text-success me-2"></i>Ativar Volume de Outage
+            </h5>
+            <p class="text-muted small">
+              Gera o relatório executivo a partir de <code>realtime_dashboard_data_share.php</code> no mesmo layout do CTO Report.
+              <strong>100% isolado</strong> do CTO Report e do RIxRE.
+            </p>
+
+            <form id="formNovoOutage">
+              <!-- Tecnologia -->
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Tecnologia</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="fa-solid fa-network-wired"></i></span>
+                  <select class="form-select" id="outage_tecnologia" required>
+                    <option value="all" selected>TODAS AS TECNOLOGIAS (Consolidado)</option>
+                    <option value="fibra">FIBRA (GPON / HFC / Backbone)</option>
+                    <option value="mdu">MDU</option>
+                    <option value="coaxial">COAXIAL</option>
+                    <option value="outros">OUTROS</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Tipo -->
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Tipo de Evento</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="fa-solid fa-filter"></i></span>
+                  <select class="form-select" id="outage_tipo">
+                    <option value="TODOS" selected>TODOS (Interrupção + Performance)</option>
+                    <option value="INTERRUPCAO">Somente INTERRUPÇÃO</option>
+                    <option value="PERFORMANCE">Somente PERFORMANCE</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Cidade -->
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Cidade</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="fa-solid fa-city"></i></span>
+                  <input type="text" class="form-control" id="outage_cidade" value="(TODAS)">
+                </div>
+                <div class="form-text">Deixe <code>(TODAS)</code> para visão Brasil ou informe uma cidade (ex.: <code>RIO DE JANEIRO</code>).</div>
+              </div>
+
+              <!-- Intervalo de envio -->
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Intervalo de Envio</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="fa-regular fa-clock"></i></span>
+                  <select class="form-select" id="outage_intervalo">
+                    <option value="1">A cada 1 hora</option>
+                    <option value="2">A cada 2 horas (Crise)</option>
+                    <option value="3" selected>A cada 3 horas (Padrão)</option>
+                    <option value="4">A cada 4 horas</option>
+                    <option value="6">A cada 6 horas</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Destino WhatsApp opcional -->
+              <div class="mb-4">
+                <label class="form-label fw-semibold">Destino WhatsApp <span class="text-muted fw-normal">(opcional)</span></label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="fa-brands fa-whatsapp text-success"></i></span>
+                  <input type="text" class="form-control" id="outage_destino" placeholder="Deixe vazio para usar o grupo padrão">
+                </div>
+                <div class="form-text">Ex.: <code>5521993571609-1390687807@g.us</code> ou número com DDI+DDD.</div>
+              </div>
+
+              <button type="submit" class="btn btn-outage w-100 shadow-sm" id="btnCriarOutage">
+                <i class="fa-solid fa-paper-plane me-2"></i>Criar e Ativar Volume de Outage
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Alertas de Volume de Outage Ativos & Histórico -->
+        <div class="col-lg-7">
+          <div class="card card-custom p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <div>
+                <h5 class="fw-bold text-dark mb-0">
+                  <i class="fa-solid fa-list-check text-success me-2"></i>Acompanhamentos de Volume de Outage
+                </h5>
+                <small class="text-muted">Fila independente (<code>alertas_outage</code>) controlada por <code>iniciar_monitor_outage.bat</code>.</small>
+              </div>
+              <button class="btn btn-outline-secondary btn-sm" onclick="carregarAlertasOutage()">
+                <i class="fa-solid fa-rotate me-1"></i>Atualizar
+              </button>
+            </div>
+
+            <div id="listaAlertasOutage" class="d-flex flex-column gap-3 mb-4">
+              <div class="text-center py-4 text-muted">
+                <div class="spinner-border spinner-border-sm text-success me-2" role="status"></div>
+                Carregando acompanhamentos de Volume de Outage...
+              </div>
+            </div>
+
+            <hr>
+            <h6 class="fw-bold text-dark mb-2">
+              <i class="fa-solid fa-clock-rotate-left text-success me-2"></i>Histórico dos Últimos Disparos (Volume de Outage)
+            </h6>
+            <div class="table-responsive">
+              <table class="table table-sm table-hover small">
+                <thead>
+                  <tr class="table-light">
+                    <th>Horário</th>
+                    <th>Escopo</th>
+                    <th>OTGs / SLA Perd.</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="corpoHistoricoOutage">
+                  <tr><td colspan="4" class="text-center text-muted">Aguardando registros de Volume de Outage...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div><!-- Fim ABA 3: Volume de Outage -->
   </div>
 
   <script>
@@ -450,6 +621,10 @@
         carregarAlertasRixre();
         carregarHistoricoRixre();
         escutarMudancasRixre();
+        // Carrega módulo Volume de Outage de forma isolada
+        carregarAlertasOutage();
+        carregarHistoricoOutage();
+        escutarMudancasOutage();
       } catch (e) {
         document.getElementById('badgeConexao').className = 'badge bg-danger py-2 px-3';
         document.getElementById('badgeConexao').innerText = 'Erro ao conectar';
@@ -817,18 +992,24 @@
 
     // ==================== MÓDULO ISOLADO: ACOMPANHAMENTO RIxRE ====================
     function selecionarAbaPrincipal(aba) {
+      const ehCto = aba === 'cto';
       const ehRixre = aba === 'rixre';
-      document.getElementById('abaCto').style.display = ehRixre ? 'none' : 'block';
-      document.getElementById('abaRixre').style.display = ehRixre ? 'block' : 'none';
+      const ehOutage = aba === 'outage';
 
-      const btnCto = document.getElementById('btnAbaCto');
-      const btnRixre = document.getElementById('btnAbaRixre');
-      btnCto.classList.toggle('ativa-cto', !ehRixre);
-      btnRixre.classList.toggle('ativa-rixre', ehRixre);
+      document.getElementById('abaCto').style.display = ehCto ? 'block' : 'none';
+      document.getElementById('abaRixre').style.display = ehRixre ? 'block' : 'none';
+      document.getElementById('abaOutage').style.display = ehOutage ? 'block' : 'none';
+
+      document.getElementById('btnAbaCto').classList.toggle('ativa-cto', ehCto);
+      document.getElementById('btnAbaRixre').classList.toggle('ativa-rixre', ehRixre);
+      document.getElementById('btnAbaOutage').classList.toggle('ativa-outage', ehOutage);
 
       if (ehRixre) {
         carregarAlertasRixre();
         carregarHistoricoRixre();
+      } else if (ehOutage) {
+        carregarAlertasOutage();
+        carregarHistoricoOutage();
       }
     }
 
@@ -1114,6 +1295,288 @@
       else alert('Erro ao excluir RIxRE: ' + error.message);
     }
     // ==============================================================================
+
+    // ==================== MÓDULO ISOLADO: VOLUME DE OUTAGE ====================
+    async function carregarAlertasOutage() {
+      if (!supabaseClient) return;
+      const container = document.getElementById('listaAlertasOutage');
+      const badgeQtd = document.getElementById('badgeQtdOutage');
+
+      const { data, error } = await supabaseClient
+        .from('alertas_outage')
+        .select('*')
+        .order('criado_em', { ascending: false });
+
+      if (error) {
+        container.innerHTML = `
+          <div class="alert alert-info small mb-0">
+            <strong><i class="fa-solid fa-database me-1"></i>Tabela <code>alertas_outage</code> pendente no Supabase:</strong><br>
+            Execute o arquivo <code>supabase_schema_outage.sql</code> no SQL Editor do Supabase para ativar o acompanhamento isolado de Volume de Outage.<br>
+            <span class="text-muted">Detalhe: ${error.message}</span>
+          </div>
+        `;
+        return;
+      }
+
+      const ativosCount = (data || []).filter(i => i.ativo).length;
+      if (badgeQtd) {
+        badgeQtd.textContent = ativosCount;
+        badgeQtd.style.display = ativosCount > 0 ? 'inline-block' : 'none';
+      }
+
+      if (!data || data.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-4 text-muted bg-light rounded-3">
+            <i class="fa-solid fa-chart-column fa-2x mb-2 opacity-50"></i>
+            <p class="mb-0">Nenhum acompanhamento de Volume de Outage cadastrado.</p>
+            <small>Crie um alerta ao lado (não interfere no CTO Report nem no RIxRE).</small>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = '';
+      const agora = new Date();
+
+      data.forEach(item => {
+        const isAtivo = item.ativo;
+        const intervaloHoras = item.intervalo_horas || 3;
+        const emCrise = intervaloHoras <= 2;
+        const intervaloMin = intervaloHoras * 60;
+        let minutosRestantes = 0;
+        let proximoEnvioStr = '--:--';
+
+        if (item.ultimo_disparo) {
+          const ultimoDt = new Date(item.ultimo_disparo);
+          const diffMin = Math.floor((agora - ultimoDt) / 60000);
+          minutosRestantes = Math.max(0, intervaloMin - diffMin);
+          const proxDt = new Date(ultimoDt.getTime() + intervaloMin * 60000);
+          proximoEnvioStr = proxDt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        const bloqueadoPorTempo = minutosRestantes > 0;
+        let cardClass = 'card card-custom card-outage p-3';
+        if (!isAtivo) cardClass += ' inativo';
+        else if (emCrise) cardClass += ' modo-crise';
+        else if (bloqueadoPorTempo) cardClass += ' bloqueado-tempo';
+
+        const card = document.createElement('div');
+        card.className = cardClass;
+
+        let statusBadge = '';
+        if (!isAtivo) {
+          statusBadge = `<span class="badge bg-secondary"><i class="fa-solid fa-circle-stop me-1"></i>DESLIGADO</span>`;
+        } else if (bloqueadoPorTempo) {
+          statusBadge = `<span class="badge bg-warning text-dark"><i class="fa-solid fa-hourglass-half me-1"></i>Aguardando ${intervaloHoras}h (${minutosRestantes} min)</span>`;
+        } else {
+          statusBadge = `<span class="badge bg-success"><i class="fa-solid fa-circle-check me-1"></i>ATIVO (Pronto para envio)</span>`;
+        }
+
+        const badgeCiclo = emCrise
+          ? `<span class="badge badge-crise ms-2"><i class="fa-solid fa-triangle-exclamation me-1"></i>CRISE (${intervaloHoras}h)</span>`
+          : `<span class="badge bg-light text-success border ms-2">Ciclo ${intervaloHoras}h</span>`;
+
+        const tecLabel = (item.tecnologia || 'all').toLowerCase() === 'all' ? 'TODAS AS TECNOLOGIAS' : item.tecnologia.toUpperCase();
+        const tipoLabel = item.tipo || 'TODOS';
+        const cidLabel = item.cidade || '(TODAS)';
+        const destinoExib = (item.destino_whatsapp || '').trim() || "5521993571609-1390687807@g.us";
+        const ultimoStr = item.ultimo_disparo ? new Date(item.ultimo_disparo).toLocaleString('pt-BR') : 'Ainda não disparou';
+        const escopoSafe = `${tecLabel} / ${cidLabel}`.replace(/'/g, "\\'");
+
+        const btnToggle = isAtivo
+          ? `<button class="btn btn-outline-secondary btn-sm" onclick="alternarStatusOutage('${item.id}', false, ${intervaloHoras})"><i class="fa-solid fa-power-off me-1"></i>Desligar</button>`
+          : `<button class="btn btn-outline-success btn-sm" onclick="alternarStatusOutage('${item.id}', true, ${intervaloHoras})"><i class="fa-solid fa-play me-1"></i>Reativar</button>`;
+
+        const btnCrise = emCrise
+          ? `<button class="btn btn-danger btn-sm" onclick="alternarModoCriseOutage('${item.id}', false, '${escopoSafe}')" ${!isAtivo ? 'disabled' : ''}><i class="fa-solid fa-triangle-exclamation me-1"></i>Crise Ativa (${intervaloHoras}h)</button>`
+          : `<button class="btn btn-outline-danger btn-sm" onclick="alternarModoCriseOutage('${item.id}', true, '${escopoSafe}')" ${!isAtivo ? 'disabled' : ''}><i class="fa-solid fa-triangle-exclamation me-1"></i>Crise (2h)</button>`;
+
+        card.innerHTML = `
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <h6 class="fw-bold text-dark mb-0 d-flex align-items-center flex-wrap">
+                <span class="badge bg-success me-2">OUTAGE</span>${tecLabel}${badgeCiclo}
+              </h6>
+              <span class="small text-muted">Tipo: ${tipoLabel} | Cidade: ${cidLabel}</span>
+              <div class="mt-1 d-flex flex-wrap gap-1">
+                <span class="badge bg-light text-secondary border small" style="font-size: 0.72rem;"><i class="fa-brands fa-whatsapp text-success me-1"></i>Destino: ${destinoExib}</span>
+                <span class="badge bg-light text-dark border small" style="font-size: 0.72rem;"><i class="fa-solid fa-database me-1"></i>API Share 2026</span>
+              </div>
+            </div>
+            ${statusBadge}
+          </div>
+          <div class="small text-muted mb-3">
+            <div><strong>Status:</strong> ${item.status_execucao || 'Aguardando'}</div>
+            <div><strong>Último envio:</strong> ${ultimoStr}</div>
+            <div><strong>Próximo envio (${intervaloHoras}h):</strong> <span class="fw-semibold text-dark">${proximoEnvioStr}</span></div>
+          </div>
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex flex-wrap gap-2">
+              ${btnToggle}
+              ${btnCrise}
+              <button class="btn btn-outline-primary btn-sm" onclick="tentarDispararOutage('${item.id}', ${minutosRestantes}, '${ultimoStr}', ${intervaloHoras})" ${!isAtivo ? 'disabled' : ''}>
+                <i class="fa-solid fa-bolt me-1"></i>Disparar Já
+              </button>
+            </div>
+            <button class="btn btn-link text-danger btn-sm p-0 text-decoration-none" onclick="excluirOutage('${item.id}')" title="Excluir Acompanhamento">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    async function carregarHistoricoOutage() {
+      if (!supabaseClient) return;
+      const { data, error } = await supabaseClient
+        .from('historico_outage')
+        .select('*')
+        .order('data_disparo', { ascending: false })
+        .limit(8);
+
+      const tbody = document.getElementById('corpoHistoricoOutage');
+      if (error) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">Aguardando criação da tabela <code>historico_outage</code>...</td></tr>';
+        return;
+      }
+      if (data && data.length > 0) {
+        tbody.innerHTML = '';
+        data.forEach(h => {
+          const dt = new Date(h.data_disparo).toLocaleTimeString('pt-BR');
+          const resumo = h.total_outages != null ? `${h.total_outages} / ${h.sla_perdido ?? 0}` : '-';
+          tbody.innerHTML += `
+            <tr>
+              <td>${dt}</td>
+              <td><strong>${h.escopo}</strong></td>
+              <td>${resumo}</td>
+              <td><span class="badge ${h.status === 'Sucesso' ? 'bg-success' : 'bg-danger'}">${h.status}</span></td>
+            </tr>
+          `;
+        });
+      }
+    }
+
+    function escutarMudancasOutage() {
+      if (!supabaseClient) return;
+      supabaseClient
+        .channel('public:alertas_outage')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'alertas_outage' }, () => {
+          carregarAlertasOutage();
+          carregarHistoricoOutage();
+        })
+        .subscribe();
+    }
+
+    document.getElementById('formNovoOutage').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!supabaseClient) return;
+
+      const btn = document.getElementById('btnCriarOutage');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Registrando Volume de Outage...';
+
+      const tecnologia = document.getElementById('outage_tecnologia').value;
+      const tipo = document.getElementById('outage_tipo').value;
+      const cidade = document.getElementById('outage_cidade').value.trim() || '(TODAS)';
+      const intervalo = parseInt(document.getElementById('outage_intervalo').value, 10) || 3;
+      const destino = document.getElementById('outage_destino').value.trim() || null;
+
+      const { error } = await supabaseClient
+        .from('alertas_outage')
+        .insert([{
+          tecnologia: tecnologia,
+          tipo: tipo,
+          cidade: cidade,
+          destino_whatsapp: destino,
+          intervalo_horas: intervalo,
+          ativo: true,
+          solicitar_disparo_imediato: true,
+          status_execucao: `Novo acompanhamento Volume de Outage criado (Ciclo ${intervalo}h)`
+        }]);
+
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-paper-plane me-2"></i>Criar e Ativar Volume de Outage';
+
+      if (!error) {
+        alert(`Acompanhamento de Volume de Outage criado!\nO primeiro envio ocorrerá pelo monitor isolado (iniciar_monitor_outage.bat) a cada ${intervalo}h.`);
+        document.getElementById('outage_destino').value = '';
+        carregarAlertasOutage();
+      } else {
+        alert('Erro ao criar acompanhamento Volume de Outage: ' + error.message);
+      }
+    });
+
+    async function alternarModoCriseOutage(id, ativarCrise, escopo) {
+      if (!supabaseClient) return;
+      const msg = ativarCrise
+        ? `🚨 Ativar Modo Crise (2h) apenas para Volume de Outage '${escopo}'?`
+        : `Desativar Modo Crise de '${escopo}' e voltar este alerta para 3h?`;
+      if (!confirm(msg)) return;
+
+      const { error } = await supabaseClient
+        .from('alertas_outage')
+        .update({
+          intervalo_horas: ativarCrise ? 2 : 3,
+          status_execucao: ativarCrise ? '🚨 Modo Crise Outage ativado (Ciclo 2h)' : 'Modo Normal Outage restaurado (Ciclo 3h)'
+        })
+        .eq('id', id);
+
+      if (!error) carregarAlertasOutage();
+      else alert('Erro: ' + error.message);
+    }
+
+    async function alternarStatusOutage(id, novoStatus, intervaloHoras = 3) {
+      if (!supabaseClient) return;
+      const { error } = await supabaseClient
+        .from('alertas_outage')
+        .update({
+          ativo: novoStatus,
+          status_execucao: novoStatus ? `Reativado Outage (janela ${intervaloHoras}h)` : 'Desligado pelo usuário'
+        })
+        .eq('id', id);
+
+      if (!error) carregarAlertasOutage();
+      else alert('Erro: ' + error.message);
+    }
+
+    async function tentarDispararOutage(id, minutosRestantes, ultimoStr, intervaloHoras = 3) {
+      if (minutosRestantes > 0) {
+        alert(`⛔ BLOQUEIO DE ${intervaloHoras} HORAS (Volume de Outage):\n\nÚltimo envio em ${ultimoStr}.\nTempo restante: ${minutosRestantes} minutos.`);
+        return;
+      }
+      if (!supabaseClient) return;
+      if (!confirm('Confirmar envio imediato do Radar Volume de Outage agora?')) return;
+
+      const { error } = await supabaseClient
+        .from('alertas_outage')
+        .update({
+          ativo: true,
+          solicitar_disparo_imediato: true,
+          status_execucao: 'Solicitado disparo imediato Volume de Outage...'
+        })
+        .eq('id', id);
+
+      if (!error) {
+        alert('Ordem de disparo Volume de Outage enviada!');
+        carregarAlertasOutage();
+      } else {
+        alert('Erro: ' + error.message);
+      }
+    }
+
+    async function excluirOutage(id) {
+      if (!confirm('Deseja realmente excluir este acompanhamento de Volume de Outage?')) return;
+      if (!supabaseClient) return;
+      const { error } = await supabaseClient
+        .from('alertas_outage')
+        .delete()
+        .eq('id', id);
+
+      if (!error) carregarAlertasOutage();
+      else alert('Erro ao excluir: ' + error.message);
+    }
+    // ===========================================================================
 
     inicializarSupabase();
     sincronizarHoraAtualFormulario();
