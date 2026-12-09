@@ -492,10 +492,12 @@
                 <div class="input-group">
                   <span class="input-group-text"><i class="fa-solid fa-network-wired"></i></span>
                   <select class="form-select" id="outage_tecnologia" required>
-                    <option value="all" selected>TODAS AS TECNOLOGIAS (GPON, Fibra HFC, MDU, Coaxial)</option>
+                    <option value="all" selected>TODAS (GPON, Fibra HFC, MDU GPON, MDU HFC, Coaxial)</option>
                     <option value="gpon">GPON (Fibra + GPON)</option>
                     <option value="fibra_hfc">FIBRA HFC (Fibra + Coaxial/HFC/Fibra)</option>
-                    <option value="mdu">MDU</option>
+                    <option value="mdu_gpon">MDU GPON (Rede Óptica)</option>
+                    <option value="mdu_hfc">MDU HFC (Rede Coaxial)</option>
+                    <option value="mdu">MDU (HFC + GPON)</option>
                     <option value="coaxial">COAXIAL</option>
                   </select>
                 </div>
@@ -1380,9 +1382,10 @@
           all: 'TODAS AS TECNOLOGIAS',
           gpon: 'GPON',
           fibra_hfc: 'FIBRA HFC',
-          mdu: 'MDU',
+          mdu_gpon: 'MDU GPON',
+          mdu_hfc: 'MDU HFC',
+          mdu: 'MDU (HFC + GPON)',
           coaxial: 'COAXIAL',
-          outros: 'OUTROS',
           fibra: 'FIBRA (HFC + GPON)'
         };
         const tecLabel = mapaTecOutage[(item.tecnologia || 'all').toLowerCase()] || String(item.tecnologia).toUpperCase();
