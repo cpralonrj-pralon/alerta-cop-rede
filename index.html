@@ -110,6 +110,11 @@
       color: #ffffff;
       box-shadow: 0 3px 10px rgba(15,118,110,0.28);
     }
+    .nav-radares .btn-aba.ativa-sir {
+      background: #c2410c;
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(194,65,12,0.28);
+    }
     .btn-rixre {
       background-color: #1e3a8a;
       color: #ffffff;
@@ -134,6 +139,19 @@
     }
     .btn-outage:hover {
       background-color: #115e59;
+      color: #ffffff;
+    }
+    .btn-sir {
+      background-color: #c2410c;
+      color: #ffffff;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 20px;
+      transition: all 0.3s;
+    }
+    .btn-sir:hover {
+      background-color: #9a3412;
       color: #ffffff;
     }
     .card-rixre {
@@ -168,6 +186,22 @@
       opacity: 0.8;
       background: #f8f9fa;
     }
+    .card-sir {
+      border-left: 5px solid #c2410c;
+      transition: all 0.2s;
+    }
+    .card-sir.bloqueado-tempo {
+      border-left: 5px solid #ffc107;
+    }
+    .card-sir.modo-crise {
+      border-left: 5px solid #dc3545;
+      background: linear-gradient(90deg, #fff5f5 0%, #ffffff 35%);
+    }
+    .card-sir.inativo {
+      border-left: 5px solid #6c757d;
+      opacity: 0.8;
+      background: #f8f9fa;
+    }
   </style>
 </head>
 <body>
@@ -197,6 +231,10 @@
         <button type="button" class="btn-aba" id="btnAbaOutage" onclick="selecionarAbaPrincipal('outage')">
           <i class="fa-solid fa-chart-column me-2"></i>Volume de Outage
           <span class="badge bg-success ms-1" id="badgeQtdOutage" style="display:none;">0</span>
+        </button>
+        <button type="button" class="btn-aba" id="btnAbaSir" onclick="selecionarAbaPrincipal('sir')">
+          <i class="fa-solid fa-satellite-dish me-2"></i>REC e RAL (SIR)
+          <span class="badge bg-warning text-dark ms-1" id="badgeQtdSir" style="display:none;">0</span>
         </button>
       </div>
       <small class="text-muted">
@@ -617,6 +655,150 @@
 
       </div>
     </div><!-- Fim ABA 3: Volume de Outage -->
+
+    <!-- ==================== ABA 4: REC E RAL - SIR (ISOLADO) ==================== -->
+    <div id="abaSir" style="display:none;">
+      <div class="row g-4">
+
+        <!-- Coluna Esquerda: Cadastrar Novo Acompanhamento REC e RAL -->
+        <div class="col-lg-5">
+          <div class="card card-custom p-4">
+            <h5 class="fw-bold text-dark mb-3">
+              <i class="fa-solid fa-satellite-dish me-2" style="color:#c2410c;"></i>Ativar Acompanhamento REC e RAL
+            </h5>
+            <p class="text-muted small">
+              Gera a imagem executiva no modelo CTO Report lendo a base do <code>embratel-sir</code> (somente leitura).
+              <strong>100% isolado</strong> do CTO Report, RIxRE e Volume de Outage.
+            </p>
+
+            <form id="formNovoSir">
+              <!-- Escopo -->
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Escopo</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="fa-solid fa-list-ul"></i></span>
+                  <select class="form-select" id="sir_escopo" required>
+                    <option value="AMBOS" selected>RAL + REC (Consolidado SIR)</option>
+                    <option value="RAL">Somente RAL (Rede / Infra)</option>
+                    <option value="REC">Somente REC (Clientes Corporativos)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Filtro Tipo RAL -->
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Filtro Tipo RAL</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="fa-solid fa-filter"></i></span>
+                  <select class="form-select" id="sir_tipo_ral">
+                    <option value="SEM_QUALIDADE" selected>SEM QUALIDADE (Padrão Operacional SIR)</option>
+                    <option value="TODOS">TODOS OS TIPOS (inclui Qualidade)</option>
+                    <option value="BACKBONE">Somente BACKBONE</option>
+                    <option value="FOTONICA">Somente FOTÔNICA</option>
+                    <option value="COLETOR">Somente COLETOR</option>
+                    <option value="ACESSO CLIENTE">Somente ACESSO CLIENTE</option>
+                    <option value="QUALIDADE">Somente QUALIDADE</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Cluster SIR -->
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Cluster (SIR)</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="fa-solid fa-layer-group"></i></span>
+                  <select class="form-select" id="sir_cluster" required>
+                    <option value="(TODOS)" selected>(TODOS) — Visão Geral SIR</option>
+                    <option value="RIO DE JANEIRO / ESPIRITO SANTO">RIO DE JANEIRO / ESPIRITO SANTO</option>
+                    <option value="RIO DE JANEIRO">RIO DE JANEIRO</option>
+                    <option value="ESPIRITO SANTO">ESPIRITO SANTO</option>
+                    <option value="MINAS GERAIS">MINAS GERAIS</option>
+                    <option value="BAHIA/SERGIPE">BAHIA/SERGIPE</option>
+                    <option value="CENTRO OESTE">CENTRO OESTE</option>
+                    <option value="NORDESTE">NORDESTE</option>
+                    <option value="NORTE">NORTE</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Intervalo de envio -->
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Intervalo de Envio</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="fa-regular fa-clock"></i></span>
+                  <select class="form-select" id="sir_intervalo">
+                    <option value="1">A cada 1 hora</option>
+                    <option value="2">A cada 2 horas (Crise)</option>
+                    <option value="3" selected>A cada 3 horas (Padrão)</option>
+                    <option value="4">A cada 4 horas</option>
+                    <option value="6">A cada 6 horas</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Destino WhatsApp opcional -->
+              <div class="mb-4">
+                <label class="form-label fw-semibold">Destino WhatsApp <span class="text-muted fw-normal">(opcional)</span></label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="fa-brands fa-whatsapp text-success"></i></span>
+                  <input type="text" class="form-control" id="sir_destino" placeholder="Deixe vazio para usar o grupo do Cluster (ou padrão)">
+                </div>
+                <div class="form-text">Ex.: <code>120363423786613991@g.us</code> ou número com DDI+DDD.</div>
+              </div>
+
+              <button type="submit" class="btn btn-sir w-100 shadow-sm" id="btnCriarSir">
+                <i class="fa-solid fa-paper-plane me-2"></i>Criar e Ativar Acompanhamento REC e RAL
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Alertas REC e RAL Ativos & Histórico -->
+        <div class="col-lg-7">
+          <div class="card card-custom p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <div>
+                <h5 class="fw-bold text-dark mb-0">
+                  <i class="fa-solid fa-list-check me-2" style="color:#c2410c;"></i>Acompanhamentos REC e RAL Ativos
+                </h5>
+                <small class="text-muted">Fila independente (<code>alertas_sir</code>) controlada por <code>iniciar_monitor_sir.bat</code>.</small>
+              </div>
+              <button class="btn btn-outline-secondary btn-sm" onclick="carregarAlertasSir()">
+                <i class="fa-solid fa-rotate me-1"></i>Atualizar
+              </button>
+            </div>
+
+            <div id="listaAlertasSir" class="d-flex flex-column gap-3 mb-4">
+              <div class="text-center py-4 text-muted">
+                <div class="spinner-border spinner-border-sm me-2" style="color:#c2410c;" role="status"></div>
+                Carregando acompanhamentos REC e RAL...
+              </div>
+            </div>
+
+            <hr>
+            <h6 class="fw-bold text-dark mb-2">
+              <i class="fa-solid fa-clock-rotate-left me-2" style="color:#c2410c;"></i>Histórico dos Últimos Disparos (REC e RAL)
+            </h6>
+            <div class="table-responsive">
+              <table class="table table-sm table-hover small">
+                <thead>
+                  <tr class="table-light">
+                    <th>Horário</th>
+                    <th>Escopo</th>
+                    <th>RAL / REC</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="corpoHistoricoSir">
+                  <tr><td colspan="4" class="text-center text-muted">Aguardando registros de REC e RAL...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div><!-- Fim ABA 4: REC e RAL -->
   </div>
 
   <script>
@@ -640,6 +822,10 @@
         carregarAlertasOutage();
         carregarHistoricoOutage();
         escutarMudancasOutage();
+        // Carrega módulo REC e RAL (SIR) de forma isolada
+        carregarAlertasSir();
+        carregarHistoricoSir();
+        escutarMudancasSir();
       } catch (e) {
         document.getElementById('badgeConexao').className = 'badge bg-danger py-2 px-3';
         document.getElementById('badgeConexao').innerText = 'Erro ao conectar';
@@ -1010,14 +1196,17 @@
       const ehCto = aba === 'cto';
       const ehRixre = aba === 'rixre';
       const ehOutage = aba === 'outage';
+      const ehSir = aba === 'sir';
 
       document.getElementById('abaCto').style.display = ehCto ? 'block' : 'none';
       document.getElementById('abaRixre').style.display = ehRixre ? 'block' : 'none';
       document.getElementById('abaOutage').style.display = ehOutage ? 'block' : 'none';
+      document.getElementById('abaSir').style.display = ehSir ? 'block' : 'none';
 
       document.getElementById('btnAbaCto').classList.toggle('ativa-cto', ehCto);
       document.getElementById('btnAbaRixre').classList.toggle('ativa-rixre', ehRixre);
       document.getElementById('btnAbaOutage').classList.toggle('ativa-outage', ehOutage);
+      document.getElementById('btnAbaSir').classList.toggle('ativa-sir', ehSir);
 
       if (ehRixre) {
         carregarAlertasRixre();
@@ -1025,6 +1214,9 @@
       } else if (ehOutage) {
         carregarAlertasOutage();
         carregarHistoricoOutage();
+      } else if (ehSir) {
+        carregarAlertasSir();
+        carregarHistoricoSir();
       }
     }
 
@@ -1613,6 +1805,301 @@
       else alert('Erro ao excluir: ' + error.message);
     }
     // ===========================================================================
+
+    // ==================== MÓDULO ISOLADO: REC E RAL (SIR) ====================
+    async function carregarAlertasSir() {
+      if (!supabaseClient) return;
+      const container = document.getElementById('listaAlertasSir');
+      const badgeQtd = document.getElementById('badgeQtdSir');
+
+      const { data, error } = await supabaseClient
+        .from('alertas_sir')
+        .select('*')
+        .order('criado_em', { ascending: false });
+
+      if (error) {
+        container.innerHTML = `
+          <div class="alert alert-info small mb-0">
+            <strong><i class="fa-solid fa-database me-1"></i>Tabela <code>alertas_sir</code> pendente no Supabase:</strong><br>
+            Execute o arquivo <code>supabase_schema_sir.sql</code> no SQL Editor do Supabase para ativar o acompanhamento isolado de REC e RAL.<br>
+            <span class="text-muted">Detalhe: ${error.message}</span>
+          </div>
+        `;
+        return;
+      }
+
+      const ativosCount = (data || []).filter(i => i.ativo).length;
+      if (badgeQtd) {
+        badgeQtd.textContent = ativosCount;
+        badgeQtd.style.display = ativosCount > 0 ? 'inline-block' : 'none';
+      }
+
+      if (!data || data.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-4 text-muted bg-light rounded-3">
+            <i class="fa-solid fa-satellite-dish fa-2x mb-2 opacity-50"></i>
+            <p class="mb-0">Nenhum acompanhamento de REC e RAL cadastrado.</p>
+            <small>Crie um alerta ao lado (100% isolado dos demais radares).</small>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = '';
+      const agora = new Date();
+
+      data.forEach(item => {
+        const isAtivo = item.ativo;
+        const intervaloHoras = item.intervalo_horas || 3;
+        const emCrise = intervaloHoras <= 2;
+        const intervaloMin = intervaloHoras * 60;
+        let minutosRestantes = 0;
+        let proximoEnvioStr = '--:--';
+
+        if (item.ultimo_disparo) {
+          const ultimoDt = new Date(item.ultimo_disparo);
+          const diffMin = Math.floor((agora - ultimoDt) / 60000);
+          minutosRestantes = Math.max(0, intervaloMin - diffMin);
+          const proxDt = new Date(ultimoDt.getTime() + intervaloMin * 60000);
+          proximoEnvioStr = proxDt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        const bloqueadoPorTempo = minutosRestantes > 0;
+        let cardClass = 'card card-custom card-sir p-3';
+        if (!isAtivo) cardClass += ' inativo';
+        else if (emCrise) cardClass += ' modo-crise';
+        else if (bloqueadoPorTempo) cardClass += ' bloqueado-tempo';
+
+        const card = document.createElement('div');
+        card.className = cardClass;
+
+        let statusBadge = '';
+        if (!isAtivo) {
+          statusBadge = `<span class="badge bg-secondary"><i class="fa-solid fa-circle-stop me-1"></i>DESLIGADO</span>`;
+        } else if (bloqueadoPorTempo) {
+          statusBadge = `<span class="badge bg-warning text-dark"><i class="fa-solid fa-hourglass-half me-1"></i>Aguardando ${intervaloHoras}h (${minutosRestantes} min)</span>`;
+        } else {
+          statusBadge = `<span class="badge bg-success"><i class="fa-solid fa-circle-check me-1"></i>ATIVO (Pronto para envio)</span>`;
+        }
+
+        const badgeCiclo = emCrise
+          ? `<span class="badge badge-crise ms-2"><i class="fa-solid fa-triangle-exclamation me-1"></i>CRISE (${intervaloHoras}h)</span>`
+          : `<span class="badge bg-light border ms-2" style="color:#c2410c;">Ciclo ${intervaloHoras}h</span>`;
+
+        const escopoLabel = item.escopo === 'AMBOS' ? 'RAL + REC' : (item.escopo || 'RAL + REC');
+        const tipoRalLabel = item.tipo_ral === 'SEM_QUALIDADE' ? 'SEM QUALIDADE' : (item.tipo_ral || 'TODOS');
+        const clusterRaw = (item.cluster || '(TODOS)').trim();
+        const clusterLabel = /todo/i.test(clusterRaw) ? 'TODOS (GERAL SIR)' : clusterRaw;
+
+        const mapaDestinosSir = {
+          "RIO DE JANEIRO / ESPIRITO SANTO": "5521994003069-1485427833@g.us",
+          "RIO DE JANEIRO": "5521994003069-1485427833@g.us",
+          "ESPIRITO SANTO": "5521994003069-1485427833@g.us",
+          "MINAS GERAIS": "120363353923537257@g.us",
+          "BAHIA/SERGIPE": "557181661088-1608031441@g.us",
+          "CENTRO OESTE": "120363421483823721@g.us",
+          "NORDESTE": "557182173522-1452687150@g.us",
+          "NORTE": "5521993571609-1617804100@g.us"
+        };
+        const destinoAutoSir = mapaDestinosSir[clusterRaw.toUpperCase()] || "5521993571609-1390687807@g.us";
+        const destinoExib = (item.destino_whatsapp || '').trim() || destinoAutoSir;
+        const ultimoStr = item.ultimo_disparo ? new Date(item.ultimo_disparo).toLocaleString('pt-BR') : 'Ainda não disparou';
+        const escopoSafe = `${escopoLabel} / ${clusterLabel}`.replace(/'/g, "\\'");
+
+        const btnToggle = isAtivo
+          ? `<button class="btn btn-outline-secondary btn-sm" onclick="alternarStatusSir('${item.id}', false, ${intervaloHoras})"><i class="fa-solid fa-power-off me-1"></i>Desligar</button>`
+          : `<button class="btn btn-outline-success btn-sm" onclick="alternarStatusSir('${item.id}', true, ${intervaloHoras})"><i class="fa-solid fa-play me-1"></i>Reativar</button>`;
+
+        const btnCrise = emCrise
+          ? `<button class="btn btn-danger btn-sm" onclick="alternarModoCriseSir('${item.id}', false, '${escopoSafe}')" ${!isAtivo ? 'disabled' : ''}><i class="fa-solid fa-triangle-exclamation me-1"></i>Crise Ativa (${intervaloHoras}h)</button>`
+          : `<button class="btn btn-outline-danger btn-sm" onclick="alternarModoCriseSir('${item.id}', true, '${escopoSafe}')" ${!isAtivo ? 'disabled' : ''}><i class="fa-solid fa-triangle-exclamation me-1"></i>Crise (2h)</button>`;
+
+        card.innerHTML = `
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <h6 class="fw-bold text-dark mb-0 d-flex align-items-center flex-wrap">
+                <span class="badge me-2" style="background:#c2410c;">SIR</span>${escopoLabel}${badgeCiclo}
+              </h6>
+              <span class="small text-muted">Filtro RAL: ${tipoRalLabel} | Cluster: <strong>${clusterLabel}</strong></span>
+              <div class="mt-1 d-flex flex-wrap gap-1">
+                <span class="badge bg-light text-secondary border small" style="font-size: 0.72rem;"><i class="fa-brands fa-whatsapp text-success me-1"></i>Destino: ${destinoExib}</span>
+                <span class="badge bg-light text-dark border small" style="font-size: 0.72rem;"><i class="fa-solid fa-database me-1"></i>Base embratel-sir</span>
+              </div>
+            </div>
+            ${statusBadge}
+          </div>
+          <div class="small text-muted mb-3">
+            <div><strong>Status:</strong> ${item.status_execucao || 'Aguardando'}</div>
+            <div><strong>Último envio:</strong> ${ultimoStr}</div>
+            <div><strong>Próximo envio (${intervaloHoras}h):</strong> <span class="fw-semibold text-dark">${proximoEnvioStr}</span></div>
+          </div>
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="d-flex flex-wrap gap-2">
+              ${btnToggle}
+              ${btnCrise}
+              <button class="btn btn-outline-primary btn-sm" onclick="tentarDispararSir('${item.id}', ${minutosRestantes}, '${ultimoStr}', ${intervaloHoras})" ${!isAtivo ? 'disabled' : ''}>
+                <i class="fa-solid fa-bolt me-1"></i>Disparar Já
+              </button>
+            </div>
+            <button class="btn btn-link text-danger btn-sm p-0 text-decoration-none" onclick="excluirSir('${item.id}')" title="Excluir Acompanhamento">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    async function carregarHistoricoSir() {
+      if (!supabaseClient) return;
+      const { data, error } = await supabaseClient
+        .from('historico_sir')
+        .select('*')
+        .order('data_disparo', { ascending: false })
+        .limit(8);
+
+      const tbody = document.getElementById('corpoHistoricoSir');
+      if (error) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">Aguardando criação da tabela <code>historico_sir</code>...</td></tr>';
+        return;
+      }
+      if (data && data.length > 0) {
+        tbody.innerHTML = '';
+        data.forEach(h => {
+          const dt = new Date(h.data_disparo).toLocaleTimeString('pt-BR');
+          const resumo = h.total_ral != null ? `${h.total_ral} / ${h.total_rec ?? 0}` : '-';
+          tbody.innerHTML += `
+            <tr>
+              <td>${dt}</td>
+              <td><strong>${h.escopo}</strong></td>
+              <td>${resumo}</td>
+              <td><span class="badge ${h.status === 'Sucesso' ? 'bg-success' : 'bg-danger'}">${h.status}</span></td>
+            </tr>
+          `;
+        });
+      }
+    }
+
+    function escutarMudancasSir() {
+      if (!supabaseClient) return;
+      supabaseClient
+        .channel('public:alertas_sir')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'alertas_sir' }, () => {
+          carregarAlertasSir();
+          carregarHistoricoSir();
+        })
+        .subscribe();
+    }
+
+    document.getElementById('formNovoSir').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!supabaseClient) return;
+
+      const btn = document.getElementById('btnCriarSir');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Registrando REC e RAL...';
+
+      const escopo = document.getElementById('sir_escopo').value;
+      const tipo_ral = document.getElementById('sir_tipo_ral').value;
+      const cluster = document.getElementById('sir_cluster').value || '(TODOS)';
+      const intervalo = parseInt(document.getElementById('sir_intervalo').value, 10) || 3;
+      const destino = document.getElementById('sir_destino').value.trim() || null;
+
+      const { error } = await supabaseClient
+        .from('alertas_sir')
+        .insert([{
+          escopo: escopo,
+          tipo_ral: tipo_ral,
+          cluster: cluster,
+          destino_whatsapp: destino,
+          intervalo_horas: intervalo,
+          ativo: true,
+          solicitar_disparo_imediato: true,
+          status_execucao: `Novo acompanhamento REC e RAL (${cluster}) criado (Ciclo ${intervalo}h)`
+        }]);
+
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-paper-plane me-2"></i>Criar e Ativar Acompanhamento REC e RAL';
+
+      if (!error) {
+        alert(`Acompanhamento de REC e RAL criado!\nO primeiro envio ocorrerá pelo monitor isolado (iniciar_monitor_sir.bat) a cada ${intervalo}h.`);
+        document.getElementById('sir_destino').value = '';
+        carregarAlertasSir();
+      } else {
+        alert('Erro ao criar acompanhamento REC e RAL: ' + error.message);
+      }
+    });
+
+    async function alternarModoCriseSir(id, ativarCrise, escopo) {
+      if (!supabaseClient) return;
+      const msg = ativarCrise
+        ? `🚨 Ativar Modo Crise (2h) apenas para REC e RAL '${escopo}'?`
+        : `Desativar Modo Crise de '${escopo}' e voltar este alerta para 3h?`;
+      if (!confirm(msg)) return;
+
+      const { error } = await supabaseClient
+        .from('alertas_sir')
+        .update({
+          intervalo_horas: ativarCrise ? 2 : 3,
+          status_execucao: ativarCrise ? '🚨 Modo Crise REC/RAL ativado (Ciclo 2h)' : 'Modo Normal REC/RAL restaurado (Ciclo 3h)'
+        })
+        .eq('id', id);
+
+      if (!error) carregarAlertasSir();
+      else alert('Erro: ' + error.message);
+    }
+
+    async function alternarStatusSir(id, novoStatus, intervaloHoras = 3) {
+      if (!supabaseClient) return;
+      const { error } = await supabaseClient
+        .from('alertas_sir')
+        .update({
+          ativo: novoStatus,
+          status_execucao: novoStatus ? `Reativado REC/RAL (janela ${intervaloHoras}h)` : 'Desligado pelo usuário'
+        })
+        .eq('id', id);
+
+      if (!error) carregarAlertasSir();
+      else alert('Erro: ' + error.message);
+    }
+
+    async function tentarDispararSir(id, minutosRestantes, ultimoStr, intervaloHoras = 3) {
+      if (minutosRestantes > 0) {
+        alert(`⛔ BLOQUEIO DE ${intervaloHoras} HORAS (REC e RAL):\n\nÚltimo envio em ${ultimoStr}.\nTempo restante: ${minutosRestantes} minutos.`);
+        return;
+      }
+      if (!supabaseClient) return;
+      if (!confirm('Confirmar envio imediato do Radar REC e RAL agora?')) return;
+
+      const { error } = await supabaseClient
+        .from('alertas_sir')
+        .update({
+          ativo: true,
+          solicitar_disparo_imediato: true,
+          status_execucao: 'Solicitado disparo imediato REC e RAL...'
+        })
+        .eq('id', id);
+
+      if (!error) {
+        alert('Ordem de disparo REC e RAL enviada!');
+        carregarAlertasSir();
+      } else {
+        alert('Erro: ' + error.message);
+      }
+    }
+
+    async function excluirSir(id) {
+      if (!confirm('Deseja realmente excluir este acompanhamento de REC e RAL?')) return;
+      if (!supabaseClient) return;
+      const { error } = await supabaseClient
+        .from('alertas_sir')
+        .delete()
+        .eq('id', id);
+
+      if (!error) carregarAlertasSir();
+      else alert('Erro ao excluir: ' + error.message);
+    }
+    // =========================================================================
 
     inicializarSupabase();
     sincronizarHoraAtualFormulario();
