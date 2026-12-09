@@ -493,7 +493,8 @@
                   <span class="input-group-text"><i class="fa-solid fa-network-wired"></i></span>
                   <select class="form-select" id="outage_tecnologia" required>
                     <option value="all" selected>TODAS AS TECNOLOGIAS (Consolidado)</option>
-                    <option value="fibra">FIBRA (GPON / HFC / Backbone)</option>
+                    <option value="gpon">GPON (Fibra + GPON)</option>
+                    <option value="fibra_hfc">FIBRA HFC (Fibra + Coaxial/HFC/Fibra)</option>
                     <option value="mdu">MDU</option>
                     <option value="coaxial">COAXIAL</option>
                     <option value="outros">OUTROS</option>
@@ -1376,7 +1377,16 @@
           ? `<span class="badge badge-crise ms-2"><i class="fa-solid fa-triangle-exclamation me-1"></i>CRISE (${intervaloHoras}h)</span>`
           : `<span class="badge bg-light text-success border ms-2">Ciclo ${intervaloHoras}h</span>`;
 
-        const tecLabel = (item.tecnologia || 'all').toLowerCase() === 'all' ? 'TODAS AS TECNOLOGIAS' : item.tecnologia.toUpperCase();
+        const mapaTecOutage = {
+          all: 'TODAS AS TECNOLOGIAS',
+          gpon: 'GPON',
+          fibra_hfc: 'FIBRA HFC',
+          mdu: 'MDU',
+          coaxial: 'COAXIAL',
+          outros: 'OUTROS',
+          fibra: 'FIBRA (HFC + GPON)'
+        };
+        const tecLabel = mapaTecOutage[(item.tecnologia || 'all').toLowerCase()] || String(item.tecnologia).toUpperCase();
         const tipoLabel = item.tipo || 'TODOS';
         const cidLabel = item.cidade || '(TODAS)';
         const destinoExib = (item.destino_whatsapp || '').trim() || "5521993571609-1390687807@g.us";
