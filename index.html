@@ -516,14 +516,27 @@
                 </div>
               </div>
 
-              <!-- Cidade -->
+              <!-- Cluster (NM_GRUPO_REGIONAL) -->
               <div class="mb-3">
-                <label class="form-label fw-semibold">Cidade</label>
+                <label class="form-label fw-semibold">Cluster</label>
                 <div class="input-group">
-                  <span class="input-group-text"><i class="fa-solid fa-city"></i></span>
-                  <input type="text" class="form-control" id="outage_cidade" value="(TODAS)">
+                  <span class="input-group-text"><i class="fa-solid fa-layer-group"></i></span>
+                  <select class="form-select" id="outage_cluster" required>
+                    <option value="(TODOS)" selected>(TODOS) — Visão Brasil</option>
+                    <option value="Grupo Bahia/Sergipe">Grupo Bahia/Sergipe</option>
+                    <option value="Grupo Centro-Oeste">Grupo Centro-Oeste</option>
+                    <option value="Grupo Minas Gerais">Grupo Minas Gerais</option>
+                    <option value="Grupo Nordeste">Grupo Nordeste</option>
+                    <option value="Grupo Norte">Grupo Norte</option>
+                    <option value="Grupo PR">Grupo PR</option>
+                    <option value="Grupo Rio e ES">Grupo Rio e ES</option>
+                    <option value="Grupo RS">Grupo RS</option>
+                    <option value="Grupo SC">Grupo SC</option>
+                    <option value="Grupo SP Capital">Grupo SP Capital</option>
+                    <option value="Grupo SP Interior">Grupo SP Interior</option>
+                  </select>
                 </div>
-                <div class="form-text">Deixe <code>(TODAS)</code> para visão Brasil ou informe uma cidade (ex.: <code>RIO DE JANEIRO</code>).</div>
+                <div class="form-text">Correlacionado automaticamente às cidades via <code>NM_GRUPO_REGIONAL</code> da Estrutura Organizacional.</div>
               </div>
 
               <!-- Intervalo de envio -->
@@ -546,7 +559,7 @@
                 <label class="form-label fw-semibold">Destino WhatsApp <span class="text-muted fw-normal">(opcional)</span></label>
                 <div class="input-group">
                   <span class="input-group-text"><i class="fa-brands fa-whatsapp text-success"></i></span>
-                  <input type="text" class="form-control" id="outage_destino" placeholder="Deixe vazio para usar o grupo padrão">
+                  <input type="text" class="form-control" id="outage_destino" placeholder="Deixe vazio para usar o grupo do Cluster (ou padrão)">
                 </div>
                 <div class="form-text">Ex.: <code>5521993571609-1390687807@g.us</code> ou número com DDI+DDD.</div>
               </div>
@@ -1390,10 +1403,21 @@
         };
         const tecLabel = mapaTecOutage[(item.tecnologia || 'all').toLowerCase()] || String(item.tecnologia).toUpperCase();
         const tipoLabel = item.tipo || 'TODOS';
-        const cidLabel = item.cidade || '(TODAS)';
-        const destinoExib = (item.destino_whatsapp || '').trim() || "5521993571609-1390687807@g.us";
+        const clusterRaw = (item.cidade || '(TODOS)').trim();
+        const clusterLabel = /todo/i.test(clusterRaw) ? 'TODOS (BRASIL)' : clusterRaw;
+        const mapaDestinosOutage = {
+          "GRUPO RIO E ES": "5521994003069-1485427833@g.us",
+          "GRUPO MINAS GERAIS": "120363353923537257@g.us",
+          "GRUPO BAHIA/SERGIPE": "557181661088-1608031441@g.us",
+          "GRUPO CENTRO-OESTE": "120363421483823721@g.us",
+          "GRUPO NORDESTE": "557182173522-1452687150@g.us",
+          "GRUPO NORTE": "5521993571609-1617804100@g.us",
+          "GRUPO SC": "5521993571609-1390687807@g.us"
+        };
+        const destinoAutoOutage = mapaDestinosOutage[clusterRaw.toUpperCase()] || "5521993571609-1390687807@g.us";
+        const destinoExib = (item.destino_whatsapp || '').trim() || destinoAutoOutage;
         const ultimoStr = item.ultimo_disparo ? new Date(item.ultimo_disparo).toLocaleString('pt-BR') : 'Ainda não disparou';
-        const escopoSafe = `${tecLabel} / ${cidLabel}`.replace(/'/g, "\\'");
+        const escopoSafe = `${tecLabel} / ${clusterLabel}`.replace(/'/g, "\\'");
 
         const btnToggle = isAtivo
           ? `<button class="btn btn-outline-secondary btn-sm" onclick="alternarStatusOutage('${item.id}', false, ${intervaloHoras})"><i class="fa-solid fa-power-off me-1"></i>Desligar</button>`
@@ -1409,7 +1433,7 @@
               <h6 class="fw-bold text-dark mb-0 d-flex align-items-center flex-wrap">
                 <span class="badge bg-success me-2">OUTAGE</span>${tecLabel}${badgeCiclo}
               </h6>
-              <span class="small text-muted">Tipo: ${tipoLabel} | Cidade: ${cidLabel}</span>
+              <span class="small text-muted">Tipo: ${tipoLabel} | Cluster: <strong>${clusterLabel}</strong></span>
               <div class="mt-1 d-flex flex-wrap gap-1">
                 <span class="badge bg-light text-secondary border small" style="font-size: 0.72rem;"><i class="fa-brands fa-whatsapp text-success me-1"></i>Destino: ${destinoExib}</span>
                 <span class="badge bg-light text-dark border small" style="font-size: 0.72rem;"><i class="fa-solid fa-database me-1"></i>API Share 2026</span>
@@ -1490,7 +1514,7 @@
 
       const tecnologia = document.getElementById('outage_tecnologia').value;
       const tipo = document.getElementById('outage_tipo').value;
-      const cidade = document.getElementById('outage_cidade').value.trim() || '(TODAS)';
+      const cluster = document.getElementById('outage_cluster').value || '(TODOS)';
       const intervalo = parseInt(document.getElementById('outage_intervalo').value, 10) || 3;
       const destino = document.getElementById('outage_destino').value.trim() || null;
 
@@ -1499,12 +1523,12 @@
         .insert([{
           tecnologia: tecnologia,
           tipo: tipo,
-          cidade: cidade,
+          cidade: cluster,
           destino_whatsapp: destino,
           intervalo_horas: intervalo,
           ativo: true,
           solicitar_disparo_imediato: true,
-          status_execucao: `Novo acompanhamento Volume de Outage criado (Ciclo ${intervalo}h)`
+          status_execucao: `Novo acompanhamento Volume de Outage (${cluster}) criado (Ciclo ${intervalo}h)`
         }]);
 
       btn.disabled = false;
